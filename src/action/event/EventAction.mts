@@ -10,7 +10,7 @@ import { getMutationAttrs } from "./getMutationAttrs.mts";
 export class EventAction extends Action {
   override name: string = "event";
   override otherPrefix: string[] = ["on:attr:"];
-  override output: Channel[] = [[/^on:/, [/^event:/]]];
+  override output: Channel[] = [[/^on:/, [/^(event|allow):/]]];
   override input: Channel[] = [
     [
       /^on$/,

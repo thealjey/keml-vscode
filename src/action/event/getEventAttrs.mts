@@ -1,4 +1,5 @@
 import { type IAttributeData, MarkupKind } from "vscode-html-languageservice";
+import { getAllowModifier } from "./getAllowModifier.mts";
 import { getEventModifier } from "./getEventModifier.mts";
 
 export const CUSTOM_EVENT_DESCRIPTIONS: Record<string, string> = {
@@ -57,4 +58,5 @@ Example:
     },
   },
   getEventModifier(name),
+  getAllowModifier(name),
 ];

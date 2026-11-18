@@ -1,4 +1,5 @@
 import { type IAttributeData, MarkupKind } from "vscode-html-languageservice";
+import { getAllowModifier } from "./getAllowModifier.mts";
 import { getEventModifier } from "./getEventModifier.mts";
 
 /**
@@ -26,4 +27,5 @@ Example:
     },
   },
   getEventModifier(`attr:${name}`),
+  getAllowModifier(`attr:${name}`),
 ];

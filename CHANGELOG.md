@@ -1,3 +1,7 @@
+## 0.4.0
+
+- added support for the `allow:` modifier
+
 ## 0.3.0
 
 - added support for the opposite of required attributes - conflicting attributes
