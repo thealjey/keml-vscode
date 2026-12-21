@@ -40,11 +40,137 @@ export class Action {
   combinedPrefixes: string[] = [];
   output: Channel[] = [];
   input: Channel[] = [];
-  other: Channel[] = [];
-  options: Options[] = [];
-  tags: [string, RegExp][] = [];
   baseName!: (name: string) => string;
   combinedBaseName!: (name: string) => string;
+
+  tags: [string, RegExp][] = [
+    ["method", /^form$/],
+    ["action", /^form$/],
+    ["data", /^object$/],
+    ["behavior", /^marquee$/],
+    ["integrity", /^(link|script)$/],
+    ["href", /^(a|base|link|area)$/],
+    ["src", /^(audio|embed|frame|iframe|img|input|script|source|track|video)$/],
+    [
+      "name",
+      /^(button|fieldset|form|iframe|input|map|meta|object|output|param|select|textarea)$/,
+    ],
+    ["value", /^(button|data|input|li|meter|option|param|progress)$/],
+  ];
+
+  other: Channel[] = [
+    [
+      /^(fetch|sse)$/,
+      [
+        /^(credentials|delete|get|post|put|patch|query|result|success|href|action|src|data)$/,
+      ],
+    ],
+    // the true means - scroll depends on top or left, but we still want to
+    // suggest it in the autocomplete
+    [/^(top|left)$/, [/^scroll$/], true],
+    [/^(debounce|throttle)$/, [/^cancel$/], true],
+    [/^sse$/, []],
+  ];
+
+  options: Options[] = [
+    [/^(debounce|throttle)$/, /^\d+(?:\.\d+)?$/, "rate limit", ["<number>"]],
+    [/^timeout$/, /^\d+(?:\.\d+)?$/, "timeout", ["<number>"]],
+    [
+      /^behavior$/,
+      /^(auto|instant|smooth)$/,
+      "scroll behavior",
+      ["auto", "instant", "smooth"],
+      "auto",
+    ],
+    [
+      /^(top|left)$/,
+      /^(\-?\d+(?:\.\d+)?|start|center|end)$/,
+      "scroll position",
+      ["<number>", "start", "center", "end"],
+    ],
+    [
+      /^navigate-method$/,
+      /^(pushState|replaceState|assign|replace)$/,
+      "navigate method",
+      ["assign", "replace", "pushState", "replaceState"],
+      "assign",
+    ],
+    [
+      /^multiplex$/,
+      /^(parallel|replace|ignore|queue)$/,
+      "multiplex",
+      ["parallel", "replace", "ignore", "queue"],
+      "parallel",
+    ],
+    [
+      /^measure$/,
+      /^(borderBoxSize|contentBoxSize|devicePixelContentBoxSize|contentRect)$/,
+      "width/height measure",
+      [
+        "borderBoxSize",
+        "contentBoxSize",
+        "devicePixelContentBoxSize",
+        "contentRect",
+      ],
+      "borderBoxSize",
+    ],
+    [
+      /^position$/,
+      /^(replaceChildren|replaceWith|before|after|prepend|append)$/,
+      "render position",
+      [
+        "replaceChildren",
+        "replaceWith",
+        "before",
+        "after",
+        "prepend",
+        "append",
+      ],
+      "replaceChildren",
+    ],
+    [
+      /^cache$/,
+      /^(default|no-store|reload|no-cache|force-cache|only-if-cached)$/,
+      "fetch cache",
+      [
+        "default",
+        "no-store",
+        "reload",
+        "no-cache",
+        "force-cache",
+        "only-if-cached",
+      ],
+      "default",
+    ],
+    [
+      /^credentials$/,
+      /^(same-origin|include|omit)$/,
+      "credentials",
+      ["same-origin", "include", "omit"],
+      "same-origin",
+    ],
+    [
+      /^mode$/,
+      /^(cors|same-origin|no-cors)$/,
+      "fetch mode",
+      ["cors", "same-origin", "no-cors"],
+      "cors",
+    ],
+    [
+      /^priority$/,
+      /^(auto|high|low)$/,
+      "fetch priority",
+      ["auto", "high", "low"],
+      "auto",
+    ],
+    [
+      /^redirect$/,
+      /^(follow|error|manual)$/,
+      "fetch redirect",
+      ["follow", "error", "manual"],
+      "follow",
+    ],
+  ];
 
   /**
    * Provides additional attributes contributed by this action.

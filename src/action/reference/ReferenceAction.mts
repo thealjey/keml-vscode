@@ -1,5 +1,5 @@
 import type { IAttributeData } from "vscode-html-languageservice";
-import { Action, type Channel, type Options } from "../Action.mts";
+import { Action, type Channel } from "../Action.mts";
 import { getReferenceAttrs } from "./getReferenceAttrs.mts";
 
 /**
@@ -14,20 +14,6 @@ export class ReferenceAction extends Action {
     [/^(ref:width|ref:height)$/, [/^measure$/]],
   ];
   override input: Channel[] = [[/^link:/, []]];
-  override options: Options[] = [
-    [
-      /^measure$/,
-      /^(borderBoxSize|contentBoxSize|devicePixelContentBoxSize|contentRect)$/,
-      "width/height measure",
-      [
-        "borderBoxSize",
-        "contentBoxSize",
-        "devicePixelContentBoxSize",
-        "contentRect",
-      ],
-      "borderBoxSize",
-    ],
-  ];
 
   override provideAttributes({ name }: IAttributeData): IAttributeData[] {
     return getReferenceAttrs(name);

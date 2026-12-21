@@ -1,4 +1,4 @@
-import { Action, type Channel, type Options } from "../Action.mts";
+import { Action, type Channel } from "../Action.mts";
 
 /**
  * Defines the "result" action namespace, including output, input, and option
@@ -11,20 +11,4 @@ export class ResultAction extends Action {
     [/^error$/, []],
   ];
   override input: Channel[] = [[/^render$/, [/^(position|transition)$/]]];
-  override options: Options[] = [
-    [
-      /^position$/,
-      new RegExp(`^(replaceChildren|replaceWith|before|after|prepend|append)$`),
-      "render position",
-      [
-        "replaceChildren",
-        "replaceWith",
-        "before",
-        "after",
-        "prepend",
-        "append",
-      ],
-      "replaceChildren",
-    ],
-  ];
 }

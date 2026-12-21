@@ -1,4 +1,4 @@
-import { Action, type Channel } from "../Action.mts";
+import { Action } from "../Action.mts";
 
 /**
  * Defines the "sse" action namespace and its associated attribute channel
@@ -6,5 +6,4 @@ import { Action, type Channel } from "../Action.mts";
  */
 export class SseAction extends Action {
   override name: string = "sse";
-  override other: Channel[] = [[/^sse$/, []]];
 }

@@ -1,3 +1,7 @@
+## 1.0.0
+
+- added support for KEMLv4
+
 ## 0.4.0
 
 - added support for the `allow:` modifier

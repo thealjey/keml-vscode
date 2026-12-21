@@ -10,16 +10,8 @@ export const getEventModifier = (name: string): IAttributeData => ({
     kind: MarkupKind.Markdown,
     value: `**Attribute**: \`event:${name}\`
 
-* Defines **conditions** that must be satisfied for \`on:${name}\` actions.
-* Accepts a **comma-separated list** of \`key=value\` pairs.
-
-Condition rules:
-1. \`key=value\` → matches when \`String(event[key]) === String(value)\`
-   * Whitespace around \`=\` or the value is ignored
-     → \`key=value\`, \`key = value\`, \`key=   value\` are equivalent
-2. \`key\` (no \`=\`) → matches when \`!!event[key]\` is truthy
-3. \`key=\` (empty value) → matches when \`String(event[key]) === ""\`
-
-* If **any pair fails**, the actions blocked.`,
+A JavaScript expression that runs in the context of the current event object
+and must evaluate to a truthy value for the actions to be produced.
+`,
   },
 });

@@ -1,5 +1,5 @@
 import type { IAttributeData } from "vscode-html-languageservice";
-import { Action, type Channel, type Options } from "../Action.mts";
+import { Action, type Channel } from "../Action.mts";
 import { getEventAttrs } from "./getEventAttrs.mts";
 import { getMutationAttrs } from "./getMutationAttrs.mts";
 
@@ -13,61 +13,17 @@ export class EventAction extends Action {
   override output: Channel[] = [[/^on:/, [/^(event|allow):/]]];
   override input: Channel[] = [
     [
-      /^on$/,
+      /^fetch$/,
       [
         /^h-/,
-        /^(debounce|error|if:error|if:loading|if:timeout|once|redirect|throttle|method|stream|timeout|request-mode)$/,
+        /^(debounce|failure|if:failure|if:loading|if:timeout|once|redirect|throttle|method|abort|timeout|multiplex|cache|integrity|keepalive|mode|priority|referrer-policy|referrer)$/,
       ],
     ],
     [/^reset$/, []],
-    [/^clear-timeout$/, []],
+    [/^abort$/, []],
+    [/^navigate$/, [/^navigate-method$/]],
+    [/^cancel$/, []],
     [/^scroll$/, [/^(relative|behavior|top|left)$/]],
-  ];
-  override other: Channel[] = [
-    [
-      /^(on|sse)$/,
-      [/^(credentials|delete|get|post|put|result|href|action|src)$/],
-    ],
-    // the true means - scroll depends on top or left, but we still want to
-    // suggest it in the autocomplete
-    [/^(top|left)$/, [/^scroll$/], true],
-    [["not", /^stream$/], [/^(timeout|request-mode)$/]],
-  ];
-  override options: Options[] = [
-    [/^(debounce|throttle)$/, /^\d+(?:\.\d+)?$/, "rate limit", ["<number>"]],
-    [/^timeout$/, /^\d+(?:\.\d+)?$/, "timeout", ["<number>"]],
-    [
-      /^behavior$/,
-      /^(auto|instant|smooth)$/,
-      "scroll behavior",
-      ["auto", "instant", "smooth"],
-      "auto",
-    ],
-    [
-      /^(top|left)$/,
-      /^(\-?\d+(?:\.\d+)?|start|center|end)$/,
-      "scroll position",
-      ["<number>", "start", "center", "end"],
-    ],
-    [
-      /^redirect$/,
-      /^(pushState|replaceState|assign|replace)$/,
-      "redirect",
-      ["pushState", "replaceState", "assign", "replace"],
-    ],
-    [
-      /^request-mode$/,
-      /^(parallel|replace|ignore|queue)$/,
-      "request mode",
-      ["parallel", "replace", "ignore", "queue"],
-      "parallel",
-    ],
-  ];
-  override tags: [string, RegExp][] = [
-    ["method", /^form$/],
-    ["action", /^form$/],
-    ["href", /^(a|base|link)$/],
-    ["src", /^(audio|embed|frame|iframe|img|input|script|source|track|video)$/],
   ];
 
   override provideAttributes({ name }: IAttributeData): IAttributeData[] {

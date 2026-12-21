@@ -20,9 +20,12 @@ const customData: HTMLDataV1 = {
         ["action", "GET"],
         ["src", "GET"],
         ["get", "GET"],
+        ["data", "GET"],
         ["post", "POST"],
         ["put", "PUT"],
         ["delete", "DELETE"],
+        ["query", "QUERY"],
+        ["patch", "PATCH"],
       ] as const
     ).map(([name, method]) => ({
       name,
@@ -30,18 +33,10 @@ const customData: HTMLDataV1 = {
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`${name}\`
 
-* Configures the **endpoint route** for this element.
-* Paths are resolved relative to the current page URL
-  (example: https://example.com/blog/posts/):
-  * "new" → https://example.com/blog/posts/new/
-  * "../archive" → https://example.com/blog/archive/
-  * "/home" → https://example.com/home/
-  * "index.html" → https://example.com/blog/posts/index.html
-* **Trailing slashes are enforced automatically**:
-  * File paths → no trailing slash
-  * Other paths → single trailing slash added
-* By default, requests to this endpoint use the **${method}** HTTP method.
-  * Can be overridden with the \`method\` attribute.`,
+* Configures the endpoint route for this element.
+* Supports "about:blank" and "javascript:" endpoints.
+* Relative paths are resolved and trailing slashes are enforce.
+* Selects the \`${method}\` HTTP method.`,
       },
     })),
     {
@@ -51,52 +46,23 @@ const customData: HTMLDataV1 = {
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`method\`
 
-* Method determination follows this order:
-  1. Default is \`GET\`.
-  2. Attributes \`post\`, \`put\`, or \`delete\` are checked **in order**, and
-     the **first one found** overrides the default.
-  3. The \`method\` attribute, if present, **finally overrides** any previous
-     determination.
-
 💡 Example:
 \`\`\`html
-<input on="doStuff" post="/foo" method="PUT">
+<input post="/foo" method="PUT">
 \`\`\`
-→ Sends a PUT request to "/foo", overriding the default POST method.`,
+→ Sets the method to "PUT", overriding "post".`,
       },
     },
     {
-      name: "on",
+      name: "fetch",
       description: {
         kind: MarkupKind.Markdown,
-        value: `**Attribute**: \`on\`
+        value: `**Attribute**: \`fetch\`
 
-* Consumes an **event action**.
-* The action may be produced by this element or any other element on the page.
-* Multiple elements can consume the same event action.
-
-💡 Example:
-\`\`\`html
-<button on:click="save">Save</button>
-<div on="save"></div>
-\`\`\`
-→ Clicking the button outputs the \`save\` event action which is then passed
-  along to the div.`,
-      },
-    },
-    {
-      name: "stream",
-      valueSet: "v",
-      description: {
-        kind: MarkupKind.Markdown,
-        value: `**Attribute**: \`stream\`
-
-* Enables response streaming for the \`on\` attribute.
-
-💡 Example:
-\`\`\`html
-<div on="foo" stream></div>
-\`\`\``,
+* Consumes an event action.
+* Specializes on converting an event action into result actions using a
+  resolver.
+`,
       },
     },
     {
@@ -105,36 +71,26 @@ const customData: HTMLDataV1 = {
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`timeout\`
 
-* Specifies a **timeout in milliseconds**.
+* Specifies a timeout in milliseconds.
+* Applies only to the initial handshake, not the entire request duration.
 * Aborts the request if a response is not received within the specified time.
 
 💡 Example:
 \`\`\`html
-<div on="search" timeout="300"></div>
+<div fetch="search" timeout="300"></div>
 \`\`\`
-→ This element will wait at most 300ms for a response from the server.`,
+`,
       },
     },
     {
-      name: "request-mode",
-      valueSet: "requestMode",
+      name: "multiplex",
+      valueSet: "multiplex",
       description: {
         kind: MarkupKind.Markdown,
-        value: `**Attribute**: \`request-mode\`
+        value: `**Attribute**: \`multiplex\`
 
 This feature controls how requests and their responses are handled when an
 element sends multiple requests before the previous ones have concluded.
-
-Supported options:
-
-* \`parallel\` - (default) all requests are permitted, and responses are
-  processed in the order they are received from the server
-* \`replace\` - when a new request is made, all currently pending requests are
-  cancelled first
-* \`ignore\` - if there are pending requests, skip this one
-* \`queue\` - like with \`parallel\`, all requests are sent immediately, but
-  responses are processed in the same order as the requests were sent, rather
-  than in the order the responses arrived
 `,
       },
     },
@@ -144,15 +100,13 @@ Supported options:
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`debounce\`
 
-* Specifies a **delay in milliseconds**.
-* Useful for preventing rapid repeated requests.
+Specifies a debounce delay in milliseconds.
 
 💡 Example:
 \`\`\`html
-<div on="search" debounce="300"></div>
+<div fetch="search" debounce="300"></div>
 \`\`\`
-→ This element will respond to the \`search\` action at most once every 300ms,
-  even if called multiple times.`,
+`,
       },
     },
     {
@@ -161,15 +115,13 @@ Supported options:
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`throttle\`
 
-* Specifies a **minimum interval in milliseconds**.
-* Useful for preventing rapid repeated requests.
+Specifies a throttle interval in milliseconds.
 
 💡 Example:
 \`\`\`html
-<div on="search" throttle="300"></div>
+<div fetch="search" throttle="300"></div>
 \`\`\`
-→ This element will respond to the \`search\` action at most once every 300ms,
-  even if called multiple times.`,
+`,
       },
     },
     {
@@ -178,18 +130,13 @@ Supported options:
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`sse\`
 
-* Subscribes the element to a **Server-Sent Event**.
-* The event is triggered directly by the server with no user interaction
-  required.
-* The event also carries the sever result with it, so no additional server
-  requests are necessary either.
+Subscribes the element to a Server-Sent Event.
 
 💡 Example:
 \`\`\`html
 <div sse="hello" src="/events" result="foo bar"></div>
 \`\`\`
-→ The server triggers the \`hello\` event and the \`foo\` and \`bar\` result
-  actions are immediately available.`,
+`,
       },
     },
     {
@@ -198,42 +145,48 @@ Supported options:
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`reset\`
 
-Accepts a single event action, just like \`on\`, but instead of sending a
-request or performing a redirect, it calls the element's \`reset\` method.
-
-- Can be used on forms, form fields, or any element that implements a compatible
-  \`reset(): void\` method.
-- The reset happens **immediately**, without being affected by \`debounce\` or
-  \`throttle\`.
-- Works with any action, including those initiated by other elements.
+* Consumes an event action.
+* Calls a \`reset(): void\` method on an element if available.
 
 💡 Example:
 \`\`\`html
-<button on:click="resetForm">click me</button>
 <form reset="resetForm"></form>
 \`\`\``,
       },
     },
     {
-      name: "clear-timeout",
+      name: "cancel",
       description: {
         kind: MarkupKind.Markdown,
-        value: `**Attribute**: \`clear-timeout\`
+        value: `**Attribute**: \`cancel\`
 
-Accepts a single event action, just like \`on\`, but instead of sending a
-request or performing a redirect, it calls the global \`clearTimeout\` function
-with the value of the \`timeoutId\` property of the element instance.
-
-This field can be exposed by a WebComponent or set by \`debounce\`/\`throttle\`.
+* Consumes an event action.
+* Calls the global \`clearTimeout\` function with the value of the \`timeoutId\`
+  property of the element instance (set by \`debounce\` and \`throttle\`).
 
 💡 Example:
 \`\`\`html
-<form on:submit="foo bar" on="foo" debounce="100" clear-timeout="bar">
-  <button>click me</button>
-</form>
+<div fetch="foo" debounce="100" cancel="bar"></div>
 \`\`\`
-→ The form is never submitted, since it is scheduled by \`foo\` and immediately
-  unscheduled by \`bar\`.`,
+`,
+      },
+    },
+    {
+      name: "abort",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`abort\`
+
+* Consumes an event action.
+* Aborts all pending resolvers.
+
+💡 Example:
+\`\`\`html
+<div fetch="foo" abort="bar"></div>
+\`\`\`
+→ "foo" starts a request${"  "}
+→ and "bar" aborts it if it is still pending
+`,
       },
     },
     {
@@ -242,47 +195,25 @@ This field can be exposed by a WebComponent or set by \`debounce\`/\`throttle\`.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`scroll\`
 
-Accepts a single event action, just like \`on\`, but instead of sending a
-request or performing a redirect, it scrolls the element.
-
-### Scrolling attributes
-
-The following attributes modify scrolling behavior:
-
-- \`relative\` — use \`scrollBy\` (relative) instead of \`scroll\` (absolute)
-- \`behavior\` — scrolling behavior: \`auto\`, \`instant\`, or \`smooth\`
-  (defaults to \`auto\`)
-- \`top\` — vertical position or offset; accepts numbers or
-  \`start\` / \`center\` / \`end\`
-- \`left\` — horizontal position or offset; accepts numbers or
-  \`start\` / \`center\` / \`end\`
-
-- Uses \`scroll\` by default. If \`relative\` is present, uses \`scrollBy\`.
-- If neither \`top\` nor \`left\` resolve to valid values, no scrolling is
-  performed.
-- The scroll happens **immediately**, without being affected by \`debounce\` or
-  \`throttle\`.
-- Works with any action, including those initiated by other elements.
+* Consumes an event action.
+* Scrolls the element.
 
 💡 Example:
 \`\`\`html
-<button on:click="scrollDiv">click me</button>
 <div scroll="scrollDiv" top="center" behavior="smooth"></div>
-
-<button on:click="scrollRel">click me</button>
-<div scroll="scrollRel" relative top="100"></div>
 \`\`\`
-→ The first button outputs the \`scrollDiv\` action.${"  "}
-→ The \`div\` with \`scroll="scrollDiv"\` receives the action.${"  "}
-→ \`top="center"\` resolves to a vertical position within the element.${"  "}
-→ \`behavior="smooth"\` enables smooth scrolling.${"  "}
-→ The element scrolls using \`scroll\`.
+`,
+      },
+    },
+    {
+      name: "navigate",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`navigate\`
 
-→ The second button outputs the \`scrollRel\` action.${"  "}
-→ The \`div\` with \`scroll="scrollRel"\` receives the action.${"  "}
-→ \`relative\` switches scrolling to use \`scrollBy\`.${"  "}
-→ \`top="100"\` is interpreted as a vertical offset.${"  "}
-→ The element scrolls down by 100 pixels.`,
+* Consumes an event action.
+* Handles navigation between pages.
+`,
       },
     },
     {
@@ -294,9 +225,7 @@ The following attributes modify scrolling behavior:
 
 Modifier for \`scroll\` that switches it to use \`scrollBy\` instead of
 \`scroll\`.
-
-Part of the scrolling attribute set:
-\`scroll\`, \`relative\`, \`behavior\`, \`top\`, \`left\`.`,
+`,
       },
     },
     {
@@ -307,12 +236,7 @@ Part of the scrolling attribute set:
         value: `**Attribute**: \`behavior\`
 
 Specifies scrolling behavior for \`scroll\`.
-
-- One of: \`auto\`, \`instant\`, \`smooth\`
-- Defaults to \`auto\` if missing or invalid
-
-Part of the scrolling attribute set:
-\`scroll\`, \`relative\`, \`behavior\`, \`top\`, \`left\`.`,
+`,
       },
     },
     {
@@ -323,11 +247,6 @@ Part of the scrolling attribute set:
         value: `**Attribute**: \`top\`
 
 Specifies vertical scroll position or offset.
-
-- Accepts numbers or: \`start\`, \`center\`, \`end\`
-
-Part of the scrolling attribute set:
-\`scroll\`, \`relative\`, \`behavior\`, \`top\`, \`left\`.
 `,
       },
     },
@@ -339,11 +258,6 @@ Part of the scrolling attribute set:
         value: `**Attribute**: \`left\`
 
 Specifies horizontal scroll position or offset.
-
-- Accepts numbers or: \`start\`, \`center\`, \`end\`
-
-Part of the scrolling attribute set:
-\`scroll\`, \`relative\`, \`behavior\`, \`top\`, \`left\`.
 `,
       },
     },
@@ -354,26 +268,8 @@ Part of the scrolling attribute set:
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`log\`
 
-* Enables runtime logging for debugging purposes.
-* Outputs information relevant to the element's behavior to the browser console.
-* Has no effect in most cases and is safe to use temporarily.
-* Intended for debugging and should not be left enabled in production.
-* Displays a warning by default to remind you to remove it, which can be
-  disabled via the \`keml.warnOnLogAttribute\` setting.
-
-💡 Example:
-\`\`\`html
-<input event:keydown="key=Enter" log on:keydown="submit">
-\`\`\`
-→ When a key is pressed, relevant runtime information is logged before the
-element processes the event.
-
-💡 Example:
-\`\`\`html
-<input event:keydown log on:keydown="submit">
-\`\`\`
-→ When a key is pressed, logging can be used to inspect available runtime
-data before defining matching conditions.`,
+Enables runtime logging for debugging purposes.
+`,
       },
     },
     {
@@ -384,12 +280,7 @@ data before defining matching conditions.`,
         value: `**Attribute**: \`measure\`
 
 Selects which measurement strategy is used for the referenced element size.
-
-Used with:
-- \`ref:width\`
-- \`ref:height\`
-
-Defaults to \`borderBoxSize\`.`,
+`,
       },
     },
     {
@@ -398,32 +289,28 @@ Defaults to \`borderBoxSize\`.`,
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`result\`
 
-* Produces result actions if the network response status is less than 400.
-
-💡 Example:
-\`\`\`html
-<input on="save" post="/todos" result="todoList highlight">
-<div render="todoList"></div>
-\`\`\`
-→ Outputs both \`todoList\` and \`highlight\` actions. Other elements with
-  \`render="todoList"\` or \`render="highlight"\` may consume them.`,
+Outputs result actions.
+`,
       },
     },
     {
-      name: "error",
+      name: "failure",
       description: {
         kind: MarkupKind.Markdown,
-        value: `**Attribute**: \`error\`
+        value: `**Attribute**: \`failure\`
 
-* Produces result actions if the network response status is greater than 399.
+Outputs result actions for unsuccessful responses.
+`,
+      },
+    },
+    {
+      name: "success",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`success\`
 
-💡 Example:
-\`\`\`html
-<input on="save" post="/todos" error="todoList highlight">
-<div render="todoList"></div>
-\`\`\`
-→ Outputs both \`todoList\` and \`highlight\` actions. Other elements with
-  \`render="todoList"\` or \`render="highlight"\` may consume them.`,
+Outputs result actions for successful responses.
+`,
       },
     },
     {
@@ -432,15 +319,23 @@ Defaults to \`borderBoxSize\`.`,
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`render\`
 
-* Accepts a single **result action**.
-* When called, this element will update its contents according to the server
-  result.
-* Multiple elements can render the **same server result**.
+* Consumes a result action.
+* Renders server results.
 
 💡 Example:
 \`\`\`html
 <div render="userCount"></div>
 \`\`\``,
+      },
+    },
+    {
+      name: "select",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`select\`
+
+An XPath expression that controls which part of the result \`Document\` is going
+to be rendered. Defaults to selecting all child nodes of the body tag.`,
       },
     },
     {
@@ -450,25 +345,13 @@ Defaults to \`borderBoxSize\`.`,
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`position\`
 
-* Controls **how an element renders** the server result.
-
-⚙️ Available values:
-- \`replaceChildren\` (default) → replaces all of the element's children with
-  the server result.
-- \`replaceWith\` → replaces the element itself with the server result.
-- \`before\` → inserts the server result directly **before** the element.
-- \`after\` → inserts the server result directly **after** the element.
-- \`prepend\` → prepends the server result as the **first child** of the
-  element.
-- \`append\` → appends the server result as the **last child** of the element.
+Controls how an element renders the server result.
 
 💡 Example:
 \`\`\`html
-<span position="replaceWith" render="userCount"></span>
-<div position="prepend" render="userCount"></div>
+<div render="userCount" position="prepend"></div>
 \`\`\`
-→ The span replaces itself and the div prepends the same server result
-  whenever the \`userCount\` action fires.`,
+`,
       },
     },
     {
@@ -484,16 +367,7 @@ otherwise similar-looking elements.
 * Use it only for same-tag siblings that can be reordered, inserted, or removed.
 * Do not use it to represent text or attribute differences.
 * Treat it as stable identity, not as data.
-
-💡 Example:
-\`\`\`html
-<div key="notification" class="info">Notification text</div>
-<div>
-  <table>
-    <!-- heavy DOM with many rows -->
-  </table>
-</div>
-\`\`\``,
+`,
       },
     },
     {
@@ -517,20 +391,9 @@ otherwise similar-looking elements.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`if:intersects\`
 
-* Declares one or more **state actions** to turn ON when the element
-  **intersects the viewport** and OFF when it leaves the viewport.
-
-💡 Example:
-\`\`\`html
-<p if:intersects="canSee"></p>
-<br>
-<br>
-<br>
-<div if="canSee" x-style="display: none">out of viewport</div>
-<div if="canSee" style="display: none" x-style>in the viewport</div>
-\`\`\`
-→ The first div is visible when the paragraph is out of view, and the second div
-  is visible when it intersects the viewport.`,
+* Outputs state actions.
+* Represents a viewport or a parent scrolling element intersection condition.
+`,
       },
     },
     {
@@ -539,32 +402,34 @@ otherwise similar-looking elements.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`if:loading\`
 
-* Declares one or more **state actions** to turn ON immediately **before** a
-  request starts, and OFF immediately **after** the request completes.
-
-💡 Example:
-\`\`\`html
-<input on="loadData" get="/data" if:loading="isLoading">
-<div if="isLoading" x-style="opacity: 0.5">Loading...</div>
-\`\`\``,
+* Outputs state actions.
+* Represents a condition that is true if an element has at least one pending
+  resolver.
+`,
       },
     },
     {
-      name: "if:error",
+      name: "if:failure",
       description: {
         kind: MarkupKind.Markdown,
-        value: `**Attribute**: \`if:error\`
+        value: `**Attribute**: \`if:failure\`
 
-* Declares one or more **state actions** to turn OFF immediately **before** a
-  request starts, and ON if the request **fails** (status ≥ 400).
+* Outputs state actions.
+* Represents a condition that is true if the last submitted resolver of an
+  element has failed.
+`,
+      },
+    },
+    {
+      name: "if:success",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`if:success\`
 
-💡 Example:
-\`\`\`html
-<input on="loadData" get="/non-existent" if:error="isError">
-<div if="isError" x-style="color: red">Error occurred</div>
-\`\`\`
-→ The \`isError\` state turns ON if the request fails, temporarily applying
-  reactive attributes on subscriber elements.`,
+* Outputs state actions.
+* Represents a condition that is true if the last submitted resolver of an
+  element has succeeded.
+`,
       },
     },
     {
@@ -573,17 +438,10 @@ otherwise similar-looking elements.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`if:timeout\`
 
-* Declares one or more **state actions** to turn OFF immediately **before** a
-  request starts, and ON if the request **times out** (takes longer than the
-  \`timeout\` attribute allows).
-
-💡 Example:
-\`\`\`html
-<input on="loadData" get="/non-existent" if:timeout="isTimeout">
-<div if="isTimeout" x-style="color: yellow">Request timed out</div>
-\`\`\`
-→ The \`isTimeout\` state turns ON if the request times out, temporarily
-  applying reactive attributes on subscriber elements.`,
+* Outputs state actions.
+* Represents a condition that is true if the last submitted resolver did not
+  respond within the allowed time.
+`,
       },
     },
     {
@@ -592,17 +450,10 @@ otherwise similar-looking elements.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`if\`
 
-* Accepts a **single state action**.
+* Consumes a state action.
 * Any attribute prefixed with \`x-\` will be applied when the state action is ON
   and reverted when the state action is OFF.
-
-💡 Example:
-\`\`\`html
-<button if="isActive" x-style="opacity: 0.5">Click me</button>
-<div if="isActive" style="display: none" x-style>Active</div>
-\`\`\`
-→ Both elements respond to the \`isActive\` state action: the button changes
-  style and the div toggles visibility when the state is ON.`,
+`,
       },
     },
     {
@@ -616,7 +467,7 @@ applicable to any element.
 
 💡 Example:
 \`\`\`html
-<div name="lastName" value="Doe" on="save"></div>
+<div name="lastName" value="Doe"></div>
 \`\`\``,
       },
     },
@@ -631,24 +482,73 @@ applicable to any element.
 
 💡 Example:
 \`\`\`html
-<div name="lastName" value="Doe" on="save"></div>
+<div name="lastName" value="Doe"></div>
 \`\`\``,
       },
     },
     {
       name: "credentials",
-      valueSet: "v",
+      valueSet: "credentials",
       description: {
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`credentials\`
 
-* Makes cross-origin requests include credentials such as cookies, authorization
-  headers, or TLS client certificates.
+[MDN credentials](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials)
+`,
+      },
+    },
+    {
+      name: "cache",
+      valueSet: "cache",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`cache\`
 
-💡 Example:
-\`\`\`html
-<div on="save" post="http://www.example.com" credentials></div>
-\`\`\``,
+[MDN cache](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#cache)
+`,
+      },
+    },
+    {
+      name: "integrity",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`integrity\`
+
+[MDN integrity](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#integrity)
+`,
+      },
+    },
+    {
+      name: "keepalive",
+      valueSet: "v",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`keepalive\`
+
+[MDN keepalive](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#keepalive)
+`,
+      },
+    },
+    {
+      name: "mode",
+      valueSet: "mode",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`mode\`
+
+[MDN mode](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#mode)
+`,
+      },
+    },
+    {
+      name: "priority",
+      valueSet: "priority",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`priority\`
+
+[MDN priority](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#priority)
+`,
       },
     },
     {
@@ -658,21 +558,39 @@ applicable to any element.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`redirect\`
 
-* Accepts one of four values:
-  * \`pushState\` → uses the History API to push a new state
-    (in-app navigation, can go back)
-  * \`replaceState\` → uses the History API to replace the current state
-    (in-app navigation, cannot go back)
-  * \`assign\` → navigates normally, fully reloading the page
-  * \`replace\` → navigates normally, fully reloading the page and replacing the
-    current history entry
-* URIs are resolved the same way as request endpoints.
+[MDN redirect](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#redirect)
+`,
+      },
+    },
+    {
+      name: "referrer-policy",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`referrer-policy\`
 
-💡 Example:
-\`\`\`html
-<div on="save" get="/dashboard" redirect="pushState"></div>
-\`\`\`
-→ When called, navigates using pushState instead of sending a request.`,
+[MDN referrerPolicy](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#referrerpolicy)
+`,
+      },
+    },
+    {
+      name: "referrer",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`referrer\`
+
+[MDN referrer](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#referrer)
+`,
+      },
+    },
+    {
+      name: "navigate-method",
+      valueSet: "navigateMethod",
+      description: {
+        kind: MarkupKind.Markdown,
+        value: `**Attribute**: \`navigate-method\`
+
+Selects the navigation method.
+`,
       },
     },
     {
@@ -682,14 +600,20 @@ applicable to any element.
         kind: MarkupKind.Markdown,
         value: `**Attribute**: \`once\`
 
-* Removes the \`on\` attribute.
-* Ensures the associated action only runs **once**, even if triggered multiple
-  times.
+A fetch starts up, awaits a rate limiting delay, validates the element value,
+calls the resolver to get a response, and extracts the results.
+
+When the renderer sees those results if \`once\` is present, it removes the
+fetch attribute, effectively disabling any future requests.
+
+If either the rate limiting delay is cancelled or the element does not validate
+successfully, fetch does not proceed, and subsequently is not affected by once.
 
 💡 Example:
 \`\`\`html
-<input on="save" once>
-\`\`\``,
+<input fetch="save" once>
+\`\`\`
+`,
       },
     },
     {
@@ -720,18 +644,9 @@ Adds arbitrary HTTP request headers to outgoing network requests.`,
           kind: MarkupKind.Markdown,
           value: `**Attribute**: \`if:invalid\`
 
-* Produces state actions that turn ON when the element becomes **invalid** and
-  OFF when it becomes **valid**.
-* Invalid elements do **not** trigger server requests.
-
-💡 Example:
-\`\`\`html
-<input if:invalid="invalidEmail" type="email">
-<div if="invalidEmail" x-style="display: none">valid</div>
-<div if="invalidEmail" style="display: none" x-style>invalid</div>
-\`\`\`
-→ The first div will be visible when the input is valid, and the second div will
-  be visible when it is invalid.`,
+* Outputs state actions.
+* Represents a condition that is true if an element's value is invalid.
+`,
         },
       },
       ...(["input", "select", "textarea"].includes(name) ?
@@ -742,17 +657,9 @@ Adds arbitrary HTTP request headers to outgoing network requests.`,
               kind: MarkupKind.Markdown,
               value: `**Attribute**: \`if:value\`
 
-* Produces state actions that turn ON when the element has a **non-empty value**
-  and OFF when it is empty.
-
-💡 Example:
-\`\`\`html
-<input if:value="isNotEmpty" type="text">
-<div if="isNotEmpty" x-style="display: none">empty</div>
-<div if="isNotEmpty" style="display: none" x-style>not empty</div>
-\`\`\`
-→ The first div is visible when the input is empty, and the second div is
-  visible when it has a value.`,
+* Outputs state actions.
+* Represents a condition that is true if an element's value is truthy.
+`,
             },
           },
         ]
@@ -803,7 +710,7 @@ ${description}
       })),
     },
     {
-      name: "redirect",
+      name: "navigateMethod",
       values: [
         {
           name: "pushState",
@@ -833,14 +740,14 @@ ${description}
 
 💡 Example:
 \`\`\`html
-<div on="navigate" src="/dashboard" redirect="${name}"></div>
+<div navigate="action1" navigate-method="${name}"></div>
 \`\`\``,
         },
       })),
     },
     {
       name: "method",
-      values: ["get", "post", "put", "delete"].map(name => ({
+      values: ["get", "post", "put", "delete", "patch", "query"].map(name => ({
         name,
         description: {
           kind: MarkupKind.Markdown,
@@ -850,7 +757,7 @@ ${description}
 
 💡 Example:
 \`\`\`html
-<input on="loadData" src="/todos" method="${name}">
+<input fetch="loadData" src="/todos" method="${name}">
 \`\`\``,
         },
       })),
@@ -1024,7 +931,7 @@ When used without \`relative\`, negative values have undefined behavior.`,
       ],
     },
     {
-      name: "requestMode",
+      name: "multiplex",
       values: [
         {
           name: "parallel",
@@ -1060,6 +967,251 @@ Process responses in the order the requests were sent.`,
             value: `**Value**: \`ignore\`
 
 Do nothing if another request is currently active.`,
+          },
+        },
+      ],
+    },
+    {
+      name: "credentials",
+      values: [
+        {
+          name: "same-origin",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`same-origin\` (default)
+
+Only send and include credentials for same-origin requests.`,
+          },
+        },
+        {
+          name: "include",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`include\`
+
+Always include credentials, even for cross-origin requests.`,
+          },
+        },
+        {
+          name: "omit",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`omit\`
+
+Never send credentials in the request or include credentials in the response.`,
+          },
+        },
+      ],
+    },
+    {
+      name: "cache",
+      values: [
+        {
+          name: "default",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`default\`
+
+The browser looks in its HTTP cache for a response matching the request.
+
+* If there is a match and it is
+  [fresh](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching#fresh_and_stale_based_on_age),
+  it will be returned from the cache.
+* If there is a match but it is
+  [stale](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching#fresh_and_stale_based_on_age),
+  the browser will make a
+  [conditional request](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests)
+  to the remote server. If the server indicates that the resource has not
+  changed, it will be returned from the cache. Otherwise the resource will be
+  downloaded from the server and the cache will be updated.
+* If there is no match, the browser will make a normal request, and will update
+  the cache with the downloaded resource.`,
+          },
+        },
+        {
+          name: "no-store",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`no-store\`
+
+The browser fetches the resource from the remote server without first looking in
+the cache, and will not update the cache with the downloaded resource.`,
+          },
+        },
+        {
+          name: "reload",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`reload\`
+
+The browser fetches the resource from the remote server without first looking in
+the cache, but then will update the cache with the downloaded resource.`,
+          },
+        },
+        {
+          name: "no-cache",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`no-cache\`
+
+The browser looks in its HTTP cache for a response matching the request.
+
+* If there is a match, fresh or stale, the browser will make a
+  [conditional request](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests)
+  to the remote server. If the server indicates that the resource has not
+  changed, it will be returned from the cache. Otherwise the resource will be
+  downloaded from the server and the cache will be updated.
+* If there is no match, the browser will make a normal request, and will update
+  the cache with the downloaded resource.`,
+          },
+        },
+        {
+          name: "force-cache",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`force-cache\`
+
+The browser looks in its HTTP cache for a response matching the request.
+
+* If there is a match, fresh or stale, it will be returned from the cache.
+* If there is no match, the browser will make a normal request, and will update
+  the cache with the downloaded resource.`,
+          },
+        },
+        {
+          name: "only-if-cached",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`only-if-cached\`
+
+The browser looks in its HTTP cache for a response matching the request.
+
+* If there is a match, fresh or stale, it will be returned from the cache.
+* If there is no match, a network error is returned.`,
+          },
+        },
+      ],
+    },
+    {
+      name: "mode",
+      values: [
+        {
+          name: "cors",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`cors\` (default)
+
+If the request is cross-origin then it will use the
+[Cross-Origin Resource Sharing (CORS)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+mechanism. Only
+[CORS-safelisted response headers](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_response_header)
+are exposed in the response.`,
+          },
+        },
+        {
+          name: "same-origin",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`same-origin\`
+
+Disallows cross-origin requests. If a \`same-origin\` request is sent to a
+different origin, the result is a network error.`,
+          },
+        },
+        {
+          name: "no-cors",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`no-cors\`
+
+Disables CORS for cross-origin requests. This option comes with the following
+restrictions:
+
+* The method may only be one of \`HEAD\`, \`GET\` or \`POST\`.
+* The headers may only be
+  [CORS-safelisted request headers](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header),
+  with the additional restriction that the
+  [Range](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range)
+  header is also not allowed. This also applies to any headers added by service
+  workers.
+* The response is _opaque_, meaning that its headers and body are not available
+  to JavaScript, and its
+  [status code](https://developer.mozilla.org/en-US/docs/Web/API/Response/status)
+  is always \`0\`.
+
+The main application for \`no-cors\` is for a service worker: although the
+response to a \`no-cors\` request can't be read by JavaScript, it can be cached
+by a service worker and then used as a response to an intercepted fetch request.
+Note that in this situation you don't know whether the request succeeded or not,
+so you should adopt a caching strategy which enables the cached response to be
+updated from the network (such as
+[cache first with cache refresh](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Caching#cache_first_with_cache_refresh)).`,
+          },
+        },
+      ],
+    },
+    {
+      name: "priority",
+      values: [
+        {
+          name: "auto",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`auto\` (default)
+
+No user preference for the fetch priority. It is used if no value is set or if
+an invalid value is set.`,
+          },
+        },
+        {
+          name: "high",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`high\`
+
+A high priority fetch request relative to other requests of the same type.`,
+          },
+        },
+        {
+          name: "low",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`low\`
+
+A low priority fetch request relative to other requests of the same type.`,
+          },
+        },
+      ],
+    },
+    {
+      name: "redirect",
+      values: [
+        {
+          name: "follow",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`follow\` (default)
+
+Automatically follow redirects.`,
+          },
+        },
+        {
+          name: "error",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`error\`
+
+Reject with a network error when a redirect status is returned.`,
+          },
+        },
+        {
+          name: "manual",
+          description: {
+            kind: MarkupKind.Markdown,
+            value: `**Value**: \`manual\`
+
+Return a response with almost all fields filtered out, to enable a service
+worker to store the response and later replay it.`,
           },
         },
       ],
