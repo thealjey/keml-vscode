@@ -1,3 +1,7 @@
+## 1.0.2
+
+- switched to minimatch for glob matching
+
 ## 1.0.1
 
 - corrected v4 result action definitions

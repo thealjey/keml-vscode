@@ -1,12 +1,14 @@
-import { matchesGlob } from "node:path";
+import { minimatch, type MinimatchOptions } from "minimatch";
 import { languages, type DiagnosticSeverity, type Uri } from "vscode";
+
+const options: MinimatchOptions = { dot: true };
 
 function glob(this: string, pattern: string) {
   return (
-    matchesGlob(this, pattern) ||
-    matchesGlob(this, `**/${pattern}`) ||
-    matchesGlob(this, `${pattern}/**`) ||
-    matchesGlob(this, `**/${pattern}/**`)
+    minimatch(this, pattern, options) ||
+    minimatch(this, `**/${pattern}`, options) ||
+    minimatch(this, `${pattern}/**`, options) ||
+    minimatch(this, `**/${pattern}/**`, options)
   );
 }
 
