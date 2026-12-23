@@ -130,5 +130,5 @@
     "vscode:prepublish": "npm run build",
     "watch": "esbuild src/extension.mts --bundle --outdir=out --external:vscode --external:node:path --format=cjs --define:import.meta.vitest=false --sourcemap --watch=forever &"
   },
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

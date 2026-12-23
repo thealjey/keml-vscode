@@ -1,3 +1,7 @@
+## 1.0.1
+
+- corrected v4 result action definitions
+
 ## 1.0.0
 
 - added support for KEMLv4

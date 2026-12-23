@@ -8,7 +8,10 @@ export class ResultAction extends Action {
   override name: string = "result";
   override output: Channel[] = [
     [/^result$/, []],
-    [/^error$/, []],
+    [/^success$/, []],
+    [/^failure$/, []],
   ];
-  override input: Channel[] = [[/^render$/, [/^(position|transition)$/]]];
+  override input: Channel[] = [
+    [/^render$/, [/^(position|transition|select)$/]],
+  ];
 }
